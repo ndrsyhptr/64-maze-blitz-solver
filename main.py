@@ -28,22 +28,42 @@ def solve_maze(rows, cols, lines):
         return -1
     if start == exit_:
         return 0
-    seen = bytearray(len(open_cell))
-    seen[start] = 1
-    frontier = [start]
-    steps = 0
-    while frontier:
-        steps += 1
-        nxt = []
-        append = nxt.append
-        for v in frontier:
-            for nb in (v - 1, v + 1, v - width, v + width):
-                if open_cell[nb] and not seen[nb]:
-                    if nb == exit_:
-                        return steps
-                    seen[nb] = 1
-                    append(nb)
-        frontier = nxt
+    # Bidirectional BFS: grow the smaller frontier, and stop as soon as the
+    # two searches touch, which halves the explored area on open grids and
+    # long corridors.
+    seen_a = bytearray(len(open_cell))
+    seen_b = bytearray(len(open_cell))
+    seen_a[start] = 1
+    seen_b[exit_] = 1
+    front_a = [start]
+    front_b = [exit_]
+    depth_a = 0
+    depth_b = 0
+    while front_a and front_b:
+        if len(front_a) <= len(front_b):
+            nxt = []
+            append = nxt.append
+            for v in front_a:
+                for nb in (v - 1, v + 1, v - width, v + width):
+                    if open_cell[nb] and not seen_a[nb]:
+                        if seen_b[nb]:
+                            return depth_a + depth_b + 1
+                        seen_a[nb] = 1
+                        append(nb)
+            front_a = nxt
+            depth_a += 1
+        else:
+            nxt = []
+            append = nxt.append
+            for v in front_b:
+                for nb in (v - 1, v + 1, v - width, v + width):
+                    if open_cell[nb] and not seen_b[nb]:
+                        if seen_a[nb]:
+                            return depth_a + depth_b + 1
+                        seen_b[nb] = 1
+                        append(nb)
+            front_b = nxt
+            depth_b += 1
     return -1
 
 
